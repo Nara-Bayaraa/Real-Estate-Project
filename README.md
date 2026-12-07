@@ -1,287 +1,150 @@
-# 🏠 Real Estate Project – Cypress Automated Testing Suite
+# Real Estate Test Automation (Cypress UI + API)
 
-[![Real - Estate Parallel Test Build](https://github.com/Nara-Bayaraa/real-estate-project/actions/workflows/parallel-test-build.yml/badge.svg)](https://github.com/Nara-Bayaraa/real-estate-project/actions/workflows/parallel-test-build.yml)
+[![Real Estate Parallel Test Build](https://github.com/Nara-Bayaraa/Real-Estate-Project/actions/workflows/parallel-test-build.yml/badge.svg)](https://github.com/Nara-Bayaraa/Real-Estate-Project/actions/workflows/parallel-test-build.yml)
 
-## 🖥️ Project Description
+Cypress UI and API test suite for a real estate listings marketplace (PropTech) with buyer and realtor roles. 41 tests across 16 specs and 9 page objects, run in parallel by GitHub Actions on every push and pull request.
 
-The Real Estate Project is an automated testing suite for a real estate web application (`https://dev.delekhomes.com`).
-It covers both **UI (browser-based) and API (backend)** testing using Cypress and JavaScript.
+Application under test: `https://dev.delekhomes.com`
 
-UI and API tests live in separate folders, so the suite validates the frontend user experience and backend data integrity independently.
-UI tests use the **Page Object Model (POM)** for maintainable, reusable test code.
+## At a glance
 
----
+| Area | Details |
+| --- | --- |
+| Tests | 41, each with a unique, traceable ID such as `REG-REALTOR-002` |
+| Specs | 16, split into `ui/` and `api/` folders |
+| Architecture | Page Object Model with 9 page objects and 8 custom Cypress commands |
+| User roles | Buyer and realtor, each with its own login command and registration tests |
+| CI | GitHub Actions on every push to `main`, every pull request, and on demand, 5 parallel threads |
+| Reporting | Per-spec Mochawesome JSON merged into one HTML report, uploaded as a build artifact |
 
-## ⚙️ Features
+## What the suite covers
 
-- **Cypress E2E UI Testing:**
-  Browser-based user flows for login/logout, registration, home search, featured listings, property details, and the dashboard profile.
-- **API Testing:**
-  Listing CRUD (create, get, delete) using Cypress API commands and `cypress-plugin-api`.
-- **API-Seeded UI Tests:**
-  A `before` hook creates a listing through the API, so the home search tests check a known record instead of whatever data is on the site.
-- **Modular Page Objects:**
-  Reusable selectors and methods to keep UI tests DRY and organized.
-- **Secure Test Credentials:**
-  Logins are read from environment variables (`.env` locally, GitHub Secrets in CI). No real emails or passwords are stored in the repo.
-- **Dynamic Test Data:**
-  New users are generated with Faker, so registration tests don't collide with existing accounts.
-- **Self-Cleaning Tests:**
-  `after` hooks delete created listings and remove added favorites, so each run leaves the app in a clean state.
-- **Parallel Test Execution:**
-  Specs run in parallel with `cypress-parallel` (5 threads) for fast feedback.
-- **Retries for Flaky Environments:**
-  Failed tests retry up to 2 times in `cypress run` mode (no retries in `cypress open`).
-- **Automated Reporting:**
-  Mochawesome JSON reports are merged into one HTML report.
-- **GitHub Actions CI/CD:**
-  Runs on every push to `main`, every pull request, and on demand, with npm caching and an uploaded HTML report artifact.
+| Area | Type | Spec folder | Tests |
+| --- | --- | --- | --- |
+| Login and logout | UI | `ui/login/` | 5 |
+| Registration (buyer and realtor) | UI | `ui/register/` | 12 |
+| Home page search | UI | `ui/home/` | 9 |
+| Featured listings and favorites | UI | `ui/featured-listings/` | 3 (1 skipped) |
+| Property details and inquiry form | UI | `ui/property-listing/` | 2 |
+| Dashboard profile | UI | `ui/dashboard/` | 7 |
+| Listings create, get, delete | API | `api/listings/` | 3 |
+| **Total** | | **16 specs** | **41** |
 
----
+## Engineering decisions
 
-## 🧪 Test Coverage
+**UI tests check data they created.** `HOME-005` creates a listing through the API in a `before` hook, searches for it in the UI, then deletes it. The test does not depend on whatever listings happen to be on the shared dev site.
 
-| Area                          | Type | Spec folder             | Tests         |
-| ----------------------------- | ---- | ----------------------- | ------------- |
-| Login / Logout                | UI   | `ui/login/`             | 5             |
-| Registration (User + Realtor) | UI   | `ui/register/`          | 12            |
-| Home Page Search              | UI   | `ui/home/`              | 9             |
-| Featured Listings             | UI   | `ui/featured-listings/` | 3 (1 skipped) |
-| Property Details              | UI   | `ui/property-listing/`  | 2             |
-| Dashboard Profile             | UI   | `ui/dashboard/`         | 7             |
-| Listings CRUD                 | API  | `api/listings/`         | 4             |
-| **Total**                     |      | **16 spec files**       | **42**        |
+**Every run cleans up after itself.** `after` hooks delete the listings a spec created and remove the favorites it added, so the next run starts from the same state.
 
----
+**A known app bug is documented, not hidden.** `FEATLIST-003` is skipped with the root cause written in the spec: `POST` saves the favorite with a 201, but `GET /api/estate-favorite` returns a 500, so the dashboard shows zero favorites. The test comes back when the backend is fixed.
 
-## 🛠️ Tech Stack
+**No credentials in the repo.** Logins come from `.env` locally and GitHub Secrets in CI. `cypress.config.js` maps them to `Cypress.env()`, and the `userLogin` and `realtorLogin` commands read them from there.
 
-- **Cypress** (UI and API testing)
-- **JavaScript** (CommonJS)
-- **Node.js** 22.x
-- **Page Object Model (POM)**
-- **Faker** (test data generation)
-- **dotenv** (environment variables)
-- **cypress-parallel** (parallel execution)
-- **Mochawesome** (reporting)
-- **GitHub Actions** (CI/CD)
+**Every test has a unique ID.** IDs follow `AREA-NNN` or `AREA-ROLE-NNN`, for example `HOME-007` or `REG-USER-004`. A failure in the report points to exactly one test.
 
----
+## Tech stack
 
-## 🔧 Installation
+| Tool | Purpose |
+| --- | --- |
+| Cypress 14 | UI and API test automation |
+| JavaScript (CommonJS) | Test code |
+| Node.js 22 | Runtime, locally and in CI |
+| cypress-plugin-api | API requests with readable output in the runner |
+| Faker | Unique users for registration tests |
+| dotenv | Local test credentials |
+| cypress-parallel | Parallel spec execution |
+| Mochawesome | HTML reporting |
+| GitHub Actions | CI/CD pipeline |
 
-1. **Clone the repository:**
+## Project structure
 
-   ```bash
-   git clone https://github.com/Nara-Bayaraa/real-estate-project.git
-   cd real-estate-project
-   ```
-
-2. **Install dependencies:**
-   Ensure you have Node.js installed, then run:
-
-   ```bash
-   npm install
-   ```
-
-3. **Set up test credentials:**
-   Copy the example file and fill in your own test account logins:
-
-   ```bash
-   cp .env.example .env
-   ```
-
-   ```env
-   USER_EMAIL=
-   USER_PASSWORD=
-   REALTOR_EMAIL=
-   REALTOR_PASSWORD=
-   ```
-
-   `cypress.config.js` loads these with `dotenv` and maps them to `Cypress.env()`, where the `userLogin` and `realtorLogin` commands read them.
-   `.env` is git-ignored, so your credentials never get committed.
-
----
-
-## 🚀 How to Run
-
-- **Open Cypress Test Runner (GUI):**
-
-  ```bash
-  npm run cy:open
-  ```
-
-- **All tests (headless, terminal):**
-
-  ```bash
-  npm run cy:run
-  ```
-
-- **All UI and API tests in parallel (fastest):**
-
-  ```bash
-  npm run cy:parallel
-  ```
-
----
-
-## 📂 Project Structure
-
-```
-real-estate-project/
-  ├── .github/workflows/
-  │   └── parallel-test-build.yml      # GitHub Actions CI workflow
-  ├── cypress/
-  │   ├── e2e/                         # All Cypress test specs
-  │   │   ├── api/
-  │   │   │   └── listings/            # API tests for listings (create, get, delete)
-  │   │   └── ui/
-  │   │       ├── dashboard/           # Dashboard profile UI tests
-  │   │       ├── featured-listings/   # Featured listings search and favorites
-  │   │       ├── home/                # Homepage search UI tests (incl. API-seeded)
-  │   │       ├── login/               # Login and logout UI tests
-  │   │       ├── property-listing/    # Property details and inquiry form
-  │   │       └── register/            # User and realtor registration UI tests
-  │   ├── fixtures/                    # Test data (JSON)
-  │   │   └── images/                  # Images uploaded when creating listings
-  │   └── support/
-  │       ├── helpers/                 # Data generators and state abbreviations
-  │       ├── page-objects/            # Page Object Model files for each page/module
-  │       ├── commands.js              # Custom Cypress commands (login, listings CRUD)
-  │       └── e2e.js                   # Global imports and setup
-  ├── reports/                         # Generated Mochawesome reports (git-ignored)
-  ├── .env.example                     # Template for test credentials
-  ├── .gitignore
-  ├── cypress.config.js
-  ├── package-lock.json
-  ├── package.json
-  └── README.md
+```text
+cypress/
+├── e2e/
+│   ├── api/
+│   │   └── listings/
+│   └── ui/
+│       ├── dashboard/
+│       ├── featured-listings/
+│       ├── home/
+│       ├── login/
+│       ├── property-listing/
+│       └── register/
+├── fixtures/
+│   └── images/
+└── support/
+    ├── helpers/
+    ├── page-objects/
+    ├── commands.js
+    └── e2e.js
 ```
 
----
+## How to run
 
-## 📊 Reporting
+**Prerequisites:** Node.js 22 or higher, npm, and test accounts for a buyer and a realtor on the dev site.
 
-Each spec writes a Mochawesome JSON file to `reports/mochawesome/`. The scripts below combine them into one HTML report.
+Clone and install:
 
-- **Merge test reports:**
-
-  ```bash
-  npm run merge:reports
-  ```
-
-- **Generate HTML report:**
-
-  ```bash
-  npm run generate:report
-  ```
-
-- **Run tests and build the report in one step:**
-
-  ```bash
-  npm run test:report
-  ```
-
-- **Serve the HTML report locally:**
-
-  ```bash
-  npx serve reports/html
-  ```
-
----
-
-## ✅ Key NPM Scripts
-
-```json
-"scripts": {
-  "cy:open": "cypress open",
-  "cy:run": "cypress run --browser chrome",
-  "cy:parallel": "cypress-parallel -s cy:run -t 5 -d 'cypress/e2e/**/*.cy.js' -e '**/*.DS_Store' -r mochawesome -o 'reportDir=reports/mochawesome,charts=true,overwrite=false,html=false,json=true'",
-  "clean:reports": "rm -rf reports",
-  "pretest": "npm run clean:reports",
-  "merge:reports": "mochawesome-merge reports/mochawesome/*.json > reports/mochawesome.json",
-  "generate:report": "marge reports/mochawesome.json -f report -o reports/html",
-  "test:report": "npm run cy:run || true && npm run merge:reports && npm run generate:report"
-}
+```bash
+git clone https://github.com/Nara-Bayaraa/Real-Estate-Project.git
+cd Real-Estate-Project
+npm install
 ```
 
-`cy:parallel` passes the Mochawesome reporter to `cypress-parallel` with `-r` and `-o`, so reports are still generated when specs run in parallel.
+Add credentials:
 
----
-
-## 🔄 Continuous Integration
-
-This project uses **GitHub Actions** (`.github/workflows/parallel-test-build.yml`).
-
-**Triggers:**
-
-- Every push to `main`
-- Every pull request (opened, reopened, edited, synchronize)
-- Manually from the Actions tab (`workflow_dispatch`)
-
-**Pipeline steps:**
-
-1. Check out the code and set up Node.js 22.x
-2. Restore the npm cache and install dependencies with `npm ci`
-3. Run all specs in parallel with `npm run cy:parallel`
-4. Merge the Mochawesome JSON reports
-5. Generate the HTML report
-6. Upload it as the `mochawesome-html` artifact
-
-**Required GitHub Secrets:**
-
-The test step reads credentials from repository secrets. Add these under **Settings → Secrets and variables → Actions**:
-
-| Secret             | Used for              |
-| ------------------ | --------------------- |
-| `USER_EMAIL`       | Regular user login    |
-| `USER_PASSWORD`    | Regular user password |
-| `REALTOR_EMAIL`    | Realtor login         |
-| `REALTOR_PASSWORD` | Realtor password      |
-
-**Credentials step from the workflow:**
-
-```yaml
-- name: Run Cypress E2E tests in parallel
-  env:
-    USER_EMAIL: ${{ secrets.USER_EMAIL }}
-    USER_PASSWORD: ${{ secrets.USER_PASSWORD }}
-    REALTOR_EMAIL: ${{ secrets.REALTOR_EMAIL }}
-    REALTOR_PASSWORD: ${{ secrets.REALTOR_PASSWORD }}
-  run: npm run cy:parallel
+```bash
+cp .env.example .env
 ```
 
----
+Fill in `USER_EMAIL`, `USER_PASSWORD`, `REALTOR_EMAIL` and `REALTOR_PASSWORD`. The `.env` file is git-ignored.
 
-## 🐞 Known Issues
+Run the tests:
 
-- **`[FEATLIST-003]` is skipped.** The dev site's `GET /api/estate-favorite` endpoint returns a 500 error, so the dashboard can't show favorited listings. The test is marked `it.skip` with a comment in the spec and will be re-enabled once the API is fixed.
-- **Uncaught app exceptions.** The application under test throws uncaught JavaScript errors on some pages. Specs that hit those pages call the custom `cy.errorHandler()` command so app-side errors don't fail the test.
+```bash
+npm run cy:open       # Cypress GUI
+npm run cy:run        # all tests, headless
+npm run cy:parallel   # all tests, 5 parallel threads
+```
 
----
+## Reports
 
-## 📢 Contributing
+```bash
+npm run test:report   # run tests, merge JSON, build HTML
+npx serve reports/html
+```
 
-1. Fork the repository
-2. Create a branch: `git checkout -b feature/your-feature`
-3. Commit your changes: `git commit -m "feat: short description"`
-4. Open a Pull Request against the `main` branch for review.
+The merged HTML report lands in `reports/html/`. In CI it is uploaded as the `mochawesome-html` artifact, even when tests fail.
 
----
+## Continuous integration
 
-## 📄 License
+Workflow: [`.github/workflows/parallel-test-build.yml`](./.github/workflows/parallel-test-build.yml)
 
-This project is licensed under the [MIT License](LICENSE).
+Runs on every push to `main`, every pull request, and manually from the Actions tab. It restores the npm cache, installs with `npm ci`, runs all specs in parallel, then merges and uploads the HTML report.
 
----
+The test step needs four repository secrets: `USER_EMAIL`, `USER_PASSWORD`, `REALTOR_EMAIL`, `REALTOR_PASSWORD`.
 
-## 📝 Future Enhancements
+## Known issues
 
-- Re-enable `[FEATLIST-003]` once the favorites API is fixed
-- Add visual regression and accessibility tests
-- Expand negative and edge case scenarios
-- Multi-browser cross-platform test execution
+- `FEATLIST-003` is skipped because of the favorites API bug described above.
+- The app throws uncaught JavaScript errors on some pages. Specs that visit those pages call `cy.errorHandler()` so app-side errors don't fail the test.
+- Failed tests retry up to 2 times in `cypress run` to absorb dev-site slowness. No retries in `cypress open`.
 
----
+## Roadmap
 
-## Happy testing! 🚀
+- Re-enable `FEATLIST-003` once the favorites API is fixed
+- API tests for listing update, using the existing `updateListing` command
+- Cross-browser runs in Firefox and Edge
+- Accessibility checks on the search and registration pages
+
+## Author
+
+Nara Bayaraa, QA Automation Engineer based in Chicago, IL
+
+- GitHub: https://github.com/Nara-Bayaraa
+- LinkedIn: https://linkedin.com/in/Nara-Bayaraa
+- Email: nara.byra@gmail.com
+
+## License
+
+[MIT](LICENSE)
